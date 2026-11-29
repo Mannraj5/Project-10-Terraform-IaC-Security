@@ -1,0 +1,3 @@
+# Dev tools, pinned. Dependabot raises PRs for updates.
+checkov==3.4.11
+pytest==9.1.1

@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars (gitignored) and fill in.
+dev_account_id      = "111111111111"
+mgmt_account_id     = "222222222222"
+budget_alert_emails = ["you@example.com"]

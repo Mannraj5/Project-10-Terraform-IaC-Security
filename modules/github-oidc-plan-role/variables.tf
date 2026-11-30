@@ -8,6 +8,33 @@ variable "github_repo" {
   }
 }
 
+variable "github_owner_id" {
+  description = "Numeric GitHub user/org ID, for repos with immutable OIDC subjects. Set together with github_repo_id."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.github_owner_id == null || can(regex("^[0-9]+$", var.github_owner_id))
+    error_message = "github_owner_id must be the numeric ID."
+  }
+}
+
+variable "github_repo_id" {
+  description = "Numeric GitHub repository ID, for repos with immutable OIDC subjects. null = name-only subjects."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.github_repo_id == null || can(regex("^[0-9]+$", var.github_repo_id))
+    error_message = "github_repo_id must be the numeric ID."
+  }
+
+  validation {
+    condition     = (var.github_repo_id == null) == (var.github_owner_id == null)
+    error_message = "Set github_owner_id and github_repo_id together, or neither."
+  }
+}
+
 variable "allowed_subjects" {
   description = "OIDC subject suffixes allowed, e.g. ref:refs/heads/main and pull_request."
   type        = list(string)

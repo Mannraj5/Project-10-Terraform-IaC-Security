@@ -26,6 +26,18 @@ variable "github_repo" {
   default     = "Mannraj5/Project-10-Terraform-IaC-Security"
 }
 
+variable "github_owner_id" {
+  description = "Numeric GitHub owner ID (the repo uses immutable OIDC subjects). Public, not a secret."
+  type        = string
+  default     = "224984902"
+}
+
+variable "github_repo_id" {
+  description = "Numeric GitHub repo ID: gh api repos/<owner>/<name> --jq .id"
+  type        = string
+  default     = "1476351326"
+}
+
 variable "owner" {
   description = "Owner tag."
   type        = string

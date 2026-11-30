@@ -59,6 +59,8 @@ module "plan_role_dev" {
   source = "../modules/github-oidc-plan-role"
 
   github_repo      = var.github_repo
+  github_owner_id  = var.github_owner_id
+  github_repo_id   = var.github_repo_id
   owner            = var.owner
   state_object_arn = "${module.state_bucket.arn}/${local.state_key}"
 }
@@ -69,6 +71,8 @@ module "plan_role_mgmt" {
     aws = aws.mgmt
   }
 
-  github_repo = var.github_repo
-  owner       = var.owner
+  github_repo     = var.github_repo
+  github_owner_id = var.github_owner_id
+  github_repo_id  = var.github_repo_id
+  owner           = var.owner
 }

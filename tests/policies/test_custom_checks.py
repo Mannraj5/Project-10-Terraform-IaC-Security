@@ -61,6 +61,8 @@ def github_statement(sub, op="StringEquals", aud="sts.amazonaws.com"):
 
 
 REPO_MAIN = "repo:Mannraj5/Project-10-Terraform-IaC-Security:ref:refs/heads/main"
+# GitHub immutable subject: owner and repo carry their numeric IDs.
+REPO_MAIN_IMMUTABLE = "repo:Mannraj5@224984902/Project-10-Terraform-IaC-Security@1476351326:ref:refs/heads/main"
 
 CASES = [
     # CKV_P10_1 provider Region
@@ -79,6 +81,9 @@ CASES = [
     # CKV_P10_4 GitHub OIDC trust
     ("CKV_P10_4", trust_role(github_statement([REPO_MAIN])), "pass"),
     ("CKV_P10_4", trust_role(github_statement(REPO_MAIN)), "pass"),
+    ("CKV_P10_4", trust_role(github_statement([REPO_MAIN_IMMUTABLE])), "pass"),
+    ("CKV_P10_4", trust_role(github_statement("repo:someone-else@1/app@2:ref:refs/heads/main")), "fail"),
+    ("CKV_P10_4", trust_role(github_statement("repo:Mannraj5@224984902/Project-10-Terraform-IaC-Security:ref:refs/heads/main")), "fail"),
     ("CKV_P10_4", trust_role(github_statement("repo:Mannraj5/*")), "fail"),
     ("CKV_P10_4", trust_role(github_statement(REPO_MAIN, op="StringLike")), "fail"),
     ("CKV_P10_4", trust_role(github_statement(None)), "fail"),

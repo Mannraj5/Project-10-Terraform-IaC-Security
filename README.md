@@ -15,8 +15,8 @@ permission set for IAM Identity Center.
 
 | What | Result |
 |---|---|
-| Terraform module tests (`terraform test`, mocked AWS) | **22 passed**, 0 failed |
-| Custom policy tests (pytest, pass and fail case per rule) | **26 passed**, 0 failed |
+| Terraform module tests (`terraform test`, mocked AWS) | **24 passed**, 0 failed |
+| Custom policy tests (pytest, pass and fail case per rule) | **29 passed**, 0 failed |
 | Checkov on this repo (built-in + 5 custom checks) | **98 passed, 0 failed**; 12 skips, all from the 8 documented suppressions |
 | Trivy misconfiguration scan | **0 findings** left unexplained |
 | A deliberately public bucket (demo PR) | **13 Checkov + 7 Trivy failures**, merge blocked |
@@ -61,9 +61,14 @@ tests that prove it passes good config and fails bad config.
   scanner, that check runs on the plan JSON, where every value is resolved.
 - **AWS provider v6 changed the Region story.** Every resource can now set its own
   `region`. A provider-level check would have passed a bucket deployed to us-east-1.
-- **Case matters in OIDC.** GitHub sends the repo name with its real capitalisation
-  and AWS compares it exactly, so the trust policy uses `Project-10-Terraform-IaC-Security`,
-  not the lower-case folder name.
+- **GitHub changed the OIDC subject, and the trust policy caught it.** The first real
+  pipeline run was refused by AWS. This repo uses GitHub's immutable subjects, so the
+  token says `repo:Mannraj5@224984902/Project-10-Terraform-IaC-Security@1476351326:...`
+  (owner and repo IDs added), not `repo:Mannraj5/Project-10-...`. The exact-match trust
+  policy did its job and rejected the unexpected form. The module now takes the IDs, which
+  also stops a deleted-and-recreated repo with the same name from inheriting the role.
+- **Case matters in OIDC.** AWS compares the subject exactly, so the trust policy uses
+  `Project-10-Terraform-IaC-Security`, not the lower-case folder name.
 
 More in [docs/design-notes.md](docs/design-notes.md).
 

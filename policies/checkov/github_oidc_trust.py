@@ -3,7 +3,7 @@
 Fails when a trust statement for token.actions.githubusercontent.com
   - has no :sub condition (any repo on GitHub could assume the role),
   - uses StringLike or a wildcard in :sub (e.g. repo:owner/*),
-  - names a repo outside the allowed owner,
+  - names a repo outside the allowed owner (name-only or immutable owner@id/repo@id form),
   - does not pin :aud to sts.amazonaws.com.
 
 The trust policy is often built from variables, which a static scan cannot
@@ -56,11 +56,16 @@ def _statement_ok(statement):
         if not isinstance(subject, str) or "*" in subject or "?" in subject:
             return False
         parts = subject.split(":")
-        # repo:<owner>/<name>:<ref or event>
+        # repo:<owner>/<name>:<ref or event>, or with GitHub's immutable subjects
+        # repo:<owner>@<owner_id>/<name>@<repo_id>:<ref or event>
         if len(parts) < 3 or parts[0] != "repo" or "/" not in parts[1]:
             return False
         owner, _, name = parts[1].partition("/")
-        if owner != ALLOWED_OWNER or not name:
+        owner_name, _, owner_id = owner.partition("@")
+        repo_name, _, repo_id = name.partition("@")
+        if owner_name != ALLOWED_OWNER or not repo_name:
+            return False
+        if ("@" in owner) != ("@" in name) or (owner_id and not owner_id.isdigit()) or (repo_id and not repo_id.isdigit()):
             return False
     return True
 

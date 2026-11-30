@@ -7,8 +7,21 @@ locals {
 
   # Exact subjects only, no wildcards: pushes/schedules on main, and pull requests
   # opened from branches of this repo. Fork PRs never get an OIDC token.
+  #
+  # Repos that use GitHub's immutable subjects send owner and repo IDs as well:
+  #   repo:<owner>@<owner_id>/<name>@<repo_id>:<ref or event>
+  # A deleted-and-recreated repo with the same name gets a new ID, so it no longer
+  # matches. Check with: gh api repos/<owner>/<name>/actions/oidc/customization/sub
+  repo_owner = split("/", var.github_repo)[0]
+  repo_name  = split("/", var.github_repo)[1]
+  sub_prefix = (
+    var.github_repo_id == null
+    ? "repo:${var.github_repo}"
+    : "repo:${local.repo_owner}@${var.github_owner_id}/${local.repo_name}@${var.github_repo_id}"
+  )
+
   # Static scanners cannot resolve this expression, so CKV_P10_4 checks the plan JSON.
-  subjects = [for s in var.allowed_subjects : "repo:${var.github_repo}:${s}"]
+  subjects = [for s in var.allowed_subjects : "${local.sub_prefix}:${s}"]
 }
 
 resource "aws_iam_openid_connect_provider" "github" {

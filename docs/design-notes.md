@@ -27,8 +27,9 @@ GitHub Actions reaches AWS through OIDC. There are no access keys in GitHub or
 anywhere else. Each job gets a token from GitHub, AWS checks it against the role's
 trust policy and hands back credentials that last at most an hour.
 
-- **Trust is pinned to exact subjects:** `repo:Mannraj5/Project-10-Terraform-IaC-Security:ref:refs/heads/main`
-  and `...:pull_request`. No `StringLike`, no wildcards. The audience is pinned to
+- **Trust is pinned to exact subjects:** `repo:Mannraj5@224984902/Project-10-Terraform-IaC-Security@1476351326:ref:refs/heads/main`
+  and `...:pull_request`. The numbers are the owner and repo IDs (GitHub's immutable
+  subjects, see below). No `StringLike`, no wildcards. The audience is pinned to
   `sts.amazonaws.com`. Pull requests from forks get no OIDC token from GitHub at
   all, and the workflow skips the plan job for them.
 - **The role is read-only:** `ReadOnlyAccess`, plus an inline deny on data reads
@@ -42,6 +43,17 @@ trust policy and hands back credentials that last at most an hour.
   permission set (1-hour session), assigned only for the session and removed after.
   A real team would add a separate apply role behind a GitHub environment with a
   required reviewer.
+
+**What broke on the first run:** I wrote the trust policy with the classic subject,
+`repo:Mannraj5/Project-10-Terraform-IaC-Security:...`. The first pipeline run got
+"Not authorized to perform sts:AssumeRoleWithWebIdentity". The repo's OIDC settings
+(`gh api repos/<owner>/<repo>/actions/oidc/customization/sub`) showed
+`use_immutable_subject: true`: GitHub now adds the numeric owner and repo IDs. A name
+can be reused after a repo is deleted or renamed; an ID cannot, so an attacker who
+recreates a repo with the same name no longer matches. The module takes
+`github_owner_id` and `github_repo_id`, and `CKV_P10_4` accepts both forms but still
+requires the right owner and no wildcards. The failure was the control working: an
+unexpected subject was refused, not let through.
 
 Repo names are case-sensitive here. GitHub puts the repo name into the token with
 its real capitalisation and AWS compares it with `StringEquals`, so

@@ -57,6 +57,33 @@ run "only_state_file_readable" {
   }
 }
 
+run "immutable_subjects_include_ids" {
+  command = apply
+
+  variables {
+    github_owner_id = "224984902"
+    github_repo_id  = "1476351326"
+  }
+
+  assert {
+    condition = toset(jsondecode(aws_iam_role.plan.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]) == toset([
+      "repo:Mannraj5@224984902/Project-10-Terraform-IaC-Security@1476351326:ref:refs/heads/main",
+      "repo:Mannraj5@224984902/Project-10-Terraform-IaC-Security@1476351326:pull_request",
+    ])
+    error_message = "With IDs set, subjects must use GitHub's immutable owner@id/repo@id form."
+  }
+}
+
+run "ids_must_be_set_together" {
+  command = plan
+
+  variables {
+    github_repo_id = "1476351326"
+  }
+
+  expect_failures = [var.github_repo_id]
+}
+
 run "rejects_wildcard_repo" {
   command = plan
 

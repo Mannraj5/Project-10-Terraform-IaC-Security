@@ -162,9 +162,13 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev.txt
 
-      - name: Checkov on the plan (resolved values, includes CKV_P10_4)
+      # Only the custom checks that need resolved values run here. Built-in checks run in
+      # the static job, where the inline #checkov:skip reasons are visible; the plan JSON
+      # has no comments, so it would re-report every documented suppression.
+      - name: Checkov on the plan (resolved values)
         run: |
           pip install -r requirements-dev.txt
           checkov -f envs/lab/tfplan.json --framework terraform_plan \
-            --external-checks-dir policies/checkov --repo-root-for-plan-enrichment . \
+            --external-checks-dir policies/checkov \
+            --check CKV_P10_3,CKV_P10_4,CKV_P10_5 \
             --compact --quiet

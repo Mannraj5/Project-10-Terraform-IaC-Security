@@ -52,7 +52,7 @@ Remove both assignments at the end of the session (step 9).
 cd bootstrap
 Copy-Item terraform.tfvars.example terraform.tfvars   # put in the two real account IDs
 terraform init
-terraform plan -out=bootstrap.tfplan
+terraform plan "-out=bootstrap.tfplan"   # quotes: PowerShell splits -out=x.y at the dot
 terraform apply bootstrap.tfplan
 terraform output
 ```
@@ -84,7 +84,7 @@ cd ..\envs\lab
 Copy-Item backend.hcl.example backend.hcl            # bucket = tf_state_bucket output
 Copy-Item terraform.tfvars.example terraform.tfvars  # account IDs + alert email
 terraform init -backend-config=backend.hcl
-terraform plan -out=lab.tfplan
+terraform plan "-out=lab.tfplan"
 terraform apply lab.tfplan
 ```
 

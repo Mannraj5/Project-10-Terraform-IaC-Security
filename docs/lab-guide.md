@@ -29,22 +29,23 @@ gitleaks git --redact .
 
 ## 1. Admin access for the session
 
-Applies need write access in two accounts. In the management account console, IAM
-Identity Center > AWS accounts:
+Applies need write access in two accounts. Sign in to the management account console
+as root (only for this assignment step), then IAM Identity Center > AWS accounts:
 
 1. Assign the **Admin** permission set (1-hour session) to your admin identity on
    **harbourline-dev** and on the **management account**.
 2. Create two CLI profiles (one-time):
 
    ```powershell
-   aws configure sso --profile p10-dev    # pick harbourline-dev, role Admin, region ap-southeast-2
-   aws configure sso --profile p10-mgmt   # pick the management account, role Admin
-   aws sso login --profile p10-dev
+   aws configure sso --profile p10-dev    # reuse an existing SSO session name; harbourline-dev, role Admin
+   aws configure sso --profile p10-mgmt   # same session; the management account, role Admin
+   aws sso login --sso-session <session-name>
    aws sts get-caller-identity --profile p10-dev
    aws sts get-caller-identity --profile p10-mgmt
    ```
 
-Remove both assignments at the end of the session (step 9).
+Sign out of root once the assignment shows Success. Remove both assignments at the end
+of the session (step 9).
 
 ## 2. Bootstrap (once per project, not per session)
 
@@ -53,13 +54,25 @@ cd bootstrap
 Copy-Item terraform.tfvars.example terraform.tfvars   # put in the two real account IDs
 terraform init
 terraform plan "-out=bootstrap.tfplan"   # quotes: PowerShell splits -out=x.y at the dot
-terraform apply bootstrap.tfplan
+terraform apply "bootstrap.tfplan"
 terraform output
 ```
 
 This creates the state bucket, the GitHub OIDC provider and a read-only plan role in
 each account. If an account already has a GitHub OIDC provider, set
 `create_oidc_provider = false` for that module.
+
+**Check the repo's OIDC subject format first.** Newer repos use GitHub's immutable
+subjects, which include numeric IDs:
+
+```powershell
+gh api repos/<owner>/<repo>/actions/oidc/customization/sub   # use_immutable_subject: true?
+gh api repos/<owner>/<repo> --jq "{repo_id: .id, owner_id: .owner.id}"
+```
+
+If `use_immutable_subject` is true, set `github_owner_id` and `github_repo_id` (defaults
+in `bootstrap/variables.tf`). Otherwise the first CI plan fails with "Not authorized to
+perform sts:AssumeRoleWithWebIdentity".
 
 ## 3. GitHub repository secrets
 
@@ -85,8 +98,13 @@ Copy-Item backend.hcl.example backend.hcl            # bucket = tf_state_bucket 
 Copy-Item terraform.tfvars.example terraform.tfvars  # account IDs + alert email
 terraform init -backend-config=backend.hcl
 terraform plan "-out=lab.tfplan"
-terraform apply lab.tfplan
+terraform apply "lab.tfplan"
 ```
+
+The budget's alert email arrives as an **AWS User Notifications** verification email
+(Gmail may flag it). Don't use the email's button cold: in the harbourline-dev console go to
+User Notifications > Delivery channels, tick the Pending address, **Resend verification**,
+then click the new email's link while signed in to that account.
 
 Check in the console: CloudTrail > Trails shows `p10-dev-trail` logging; Billing >
 Budgets shows `p10-dev-monthly`; Identity Center > Permission sets shows
@@ -97,7 +115,8 @@ Budgets shows `p10-dev-monthly`; Identity Center > Permission sets shows
 Settings > Rules > Rulesets > New branch ruleset, target `main`:
 
 - Restrict deletions, block force pushes
-- Require a pull request before merging
+- Require a pull request before merging, **0 required approvals** (a solo owner cannot
+  approve their own PR; the status checks do the blocking. In a team, require 1.)
 - Require status checks to pass: **static checks** and **terraform plan (read-only OIDC)**
 - Bypass list: empty
 
@@ -109,13 +128,18 @@ git switch -c demo/public-bucket
 
 Add `envs/lab/demo.tf` with a bucket that is open to the internet (public access block
 off, public-read bucket policy), push, open a PR. Expected: the **static checks**
-job fails on Checkov's public-access checks and the merge button is blocked.
+job fails (on 30 Nov the first failure was custom check CKV_P10_3, no Owner tag; every
+scanner now runs, so Checkov and Trivy public-access findings show too) and the merge
+button is blocked.
 Screenshot the failed check and the blocked merge box.
 
 Then replace the file with the `secure-bucket` module, push again, watch both checks
 go green, screenshot, merge.
 
 ## 7. Drift test
+
+The drift workflow is disabled while the lab is torn down (it would report the missing
+resources every morning). Turn it on first: `gh workflow enable drift.yml`.
 
 1. In the console, change the `p10-dev-monthly` budget limit from 2 to 3.
 2. Actions > drift > Run workflow. Expected: the job fails with "DRIFT" and shows
@@ -130,9 +154,13 @@ terraform destroy
 aws cloudtrail describe-trails --profile p10-dev --query "trailList[?Name=='p10-dev-trail']"   # expect []
 ```
 
-At the very end of the project also destroy `bootstrap/` (state bucket, OIDC
+Then `gh workflow disable drift.yml`. At the very end of the project also destroy `bootstrap/` (state bucket, OIDC
 providers, plan roles). Next day: Billing > Bills, record the real spend in the README.
 
 ## 9. Close the session
 
-Remove the Admin assignments from step 1. `aws sso logout`.
+Remove the Admin assignments from step 1: AWS accounts > the account > Users and groups >
+select the user > **Change permission sets** > untick **Admin** only. Do not use **Remove
+access** if the user has other permission sets on that account: it removes all of them for
+the account, with no choice. Check the remaining roles still work (`aws sts
+get-caller-identity --profile <other profile>`), then `aws sso logout`.

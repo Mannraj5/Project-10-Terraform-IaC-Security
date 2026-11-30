@@ -44,12 +44,17 @@ jobs:
           cache-dependency-path: requirements-dev.txt
 
       - name: Install Checkov and pytest (pinned)
+        id: deps
         run: pip install -r requirements-dev.txt
 
+      # Every check below runs even if an earlier one failed (!cancelled()), so one push
+      # shows all findings instead of stopping at the first. The job still fails overall.
       - name: terraform fmt
+        if: ${{ !cancelled() }}
         run: terraform fmt -check -recursive -diff
 
       - name: terraform validate
+        if: ${{ !cancelled() }}
         run: |
           for dir in modules/* bootstrap envs/lab; do
             echo "::group::$dir"
@@ -59,6 +64,7 @@ jobs:
           done
 
       - name: terraform test (mocked AWS, no credentials)
+        if: ${{ !cancelled() }}
         run: |
           for dir in modules/*; do
             echo "::group::$dir"
@@ -67,13 +73,17 @@ jobs:
           done
 
       - name: Custom policy unit tests
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: python -m pytest -q tests/policies
 
       - name: Checkov (built-in + custom policies)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         # CKV_P10_4 needs resolved values, so it runs on the plan JSON in the plan job.
         run: checkov --config-file .checkov.yaml --skip-check CKV_P10_4
 
       - name: Install Trivy (checksum verified)
+        id: trivy
+        if: ${{ !cancelled() }}
         run: |
           base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
           file="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
@@ -83,9 +93,12 @@ jobs:
           tar -xzf "$file" trivy && sudo mv trivy /usr/local/bin/
 
       - name: Trivy misconfiguration scan
+        if: ${{ !cancelled() && steps.trivy.outcome == 'success' }}
         run: trivy config --exit-code 1 --skip-dirs tests --skip-dirs .venv .
 
       - name: Install gitleaks (checksum verified)
+        id: gitleaks
+        if: ${{ !cancelled() }}
         run: |
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
           file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
@@ -95,6 +108,7 @@ jobs:
           tar -xzf "$file" gitleaks && sudo mv gitleaks /usr/local/bin/
 
       - name: gitleaks (full history)
+        if: ${{ !cancelled() && steps.gitleaks.outcome == 'success' }}
         run: gitleaks git --redact --no-banner .
 
   plan:

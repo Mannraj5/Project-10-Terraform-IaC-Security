@@ -11,19 +11,31 @@ permission set for IAM Identity Center.
 
 ![iac](https://github.com/Mannraj5/Project-10-Terraform-IaC-Security/actions/workflows/iac.yml/badge.svg)
 
-## Results so far
+## Results
 
 | What | Result |
 |---|---|
 | Terraform module tests (`terraform test`, mocked AWS) | **24 passed**, 0 failed |
 | Custom policy tests (pytest, pass and fail case per rule) | **29 passed**, 0 failed |
-| Checkov on this repo (built-in + 5 custom checks) | **98 passed, 0 failed**; 12 skips, all from the 8 documented suppressions |
+| Checkov on this repo (built-in + 5 custom checks) | **120 passed, 0 failed**; 16 skips, all from the 8 documented suppressions |
 | Trivy misconfiguration scan | **0 findings** left unexplained |
-| A deliberately public bucket (demo PR) | **13 Checkov + 7 Trivy failures**, merge blocked |
+| Demo PR adding a public S3 bucket | **Merge blocked** by the required check; fixed, passed, merged; the deployed bucket answers the internet with **403** |
+| Same public bucket, scanned with every tool | **13 Checkov + 7 Trivy failures** |
+| Drift test (budget edited in the console) | **Caught** by the drift job (`2.00` → `3.0`), fixed with one apply, next run clean |
+| Resources deployed / destroyed in the lab session | **18 / 18**, teardown checked in AWS |
 | Long-lived AWS keys anywhere | **0** |
 
-Still to do in the lab: the live demo PR, the drift test, and the real cost
-(see [docs/lab-guide.md](docs/lab-guide.md)).
+## Lab evidence (30 Nov 2026)
+
+| # | Screenshot | What it proves |
+|---|---|---|
+| 1 | [01-demo-pr-blocked.png](evidence/01-demo-pr-blocked.png) | PR adding a public bucket: "Required checks failing", merge button disabled |
+| 2 | [02-demo-pr-required-checks.png](evidence/02-demo-pr-required-checks.png) | Both checks are marked Required; the plan job is skipped when static checks fail |
+| 3 | [03-demo-pr-custom-policy-failure.png](evidence/03-demo-pr-custom-policy-failure.png) | What failed: my custom check CKV_P10_3 (bucket without an Owner tag) |
+| 4 | [04-demo-pr-fixed-ready-to-merge.png](evidence/04-demo-pr-fixed-ready-to-merge.png) | Rebuilt with the `secure-bucket` module: both checks green, ready to merge |
+| 5 | [05-drift-budget-changed-in-console.png](evidence/05-drift-budget-changed-in-console.png) | Budget limit changed by hand in the console (2 → 3) |
+| 6 | [06-drift-detected.png](evidence/06-drift-detected.png) | The drift job fails and shows the change; the account ID is masked by GitHub |
+| 7 | [07-drift-fixed.png](evidence/07-drift-fixed.png) | After `terraform apply`: "No drift: AWS matches the code" |
 
 ## How it fits together
 
@@ -69,6 +81,17 @@ tests that prove it passes good config and fails bad config.
   also stops a deleted-and-recreated repo with the same name from inheriting the role.
 - **Case matters in OIDC.** AWS compares the subject exactly, so the trust policy uses
   `Project-10-Terraform-IaC-Security`, not the lower-case folder name.
+- **A plan scan doesn't see `#checkov:skip` comments.** The first green OIDC plan still
+  failed on 9 findings: 7 were already-documented suppressions (the plan JSON carries no
+  comments) and 2 were provider checks (the plan keeps `var.` references, not values).
+  Built-in and provider checks stay in the static job; the plan job runs only the custom
+  checks that need resolved values.
+- **The pipeline stopped at the first failure.** On the demo PR my own Owner-tag check
+  failed first, so Checkov, Trivy and gitleaks never ran and the developer saw one problem
+  instead of all of them. Every scanner now runs even after an earlier one fails.
+- **The console changes more than you type.** Editing the budget amount in the console
+  also added a billing view and a cost metric. The drift job showed all three changes,
+  which is a good argument for keeping changes in code.
 
 More in [docs/design-notes.md](docs/design-notes.md).
 

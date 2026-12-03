@@ -2,7 +2,11 @@
 # set, 1 hour). Creates what the main config and the pipeline depend on:
 #   - the S3 bucket that holds Terraform state (versioned, encrypted, TLS only)
 #   - the GitHub OIDC provider and a read-only plan role in each account
-# This config keeps its own small state locally (gitignored). See docs/lab-guide.md.
+#
+# State: the first apply runs with local state (the bucket does not exist yet). After
+# that, the state is moved into the bucket it created (terraform init -migrate-state),
+# so the CI plan and the drift job can check the OIDC roles too. Before a final
+# destroy, move it back to local (docs/lab-guide.md, section 8).
 
 terraform {
   required_version = ">= 1.10"
@@ -11,6 +15,13 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
+  }
+
+  backend "s3" {
+    key          = "bootstrap/terraform.tfstate"
+    region       = "ap-southeast-2"
+    encrypt      = true
+    use_lockfile = true
   }
 }
 
@@ -58,11 +69,15 @@ module "state_bucket" {
 module "plan_role_dev" {
   source = "../modules/github-oidc-plan-role"
 
-  github_repo      = var.github_repo
-  github_owner_id  = var.github_owner_id
-  github_repo_id   = var.github_repo_id
-  owner            = var.owner
-  state_object_arn = "${module.state_bucket.arn}/${local.state_key}"
+  github_repo     = var.github_repo
+  github_owner_id = var.github_owner_id
+  github_repo_id  = var.github_repo_id
+  owner           = var.owner
+  # Plan reads both state files: the lab and this bootstrap config itself.
+  state_object_arns = [
+    "${module.state_bucket.arn}/${local.state_key}",
+    "${module.state_bucket.arn}/bootstrap/terraform.tfstate",
+  ]
 }
 
 module "plan_role_mgmt" {

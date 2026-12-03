@@ -151,24 +151,21 @@ jobs:
           aws-region: ap-southeast-2
           aws-profile: p10-mgmt
 
-      - name: terraform init
-        working-directory: envs/lab
-        run: terraform init -input=false -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" -backend-config="profile=p10-dev"
-
-      - name: terraform plan
-        working-directory: envs/lab
+      # Two root configs: the lab, and bootstrap (state bucket + these OIDC roles), so
+      # the trust policies themselves are checked on every PR.
+      - name: terraform init + plan (envs/lab, bootstrap)
         # -lock=false: the plan role cannot write, not even the lock file. Applies run
         # from a signed-in admin session and do take the lock.
         run: |
-          terraform plan -lock=false -input=false -out=tfplan
-          terraform show -json tfplan > tfplan.json
-          terraform show -no-color tfplan > plan.txt
-          {
-            echo '### terraform plan'
-            echo '```'
-            grep -E '^Plan:|^No changes' plan.txt || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          echo '### terraform plan' >> "$GITHUB_STEP_SUMMARY"
+          for dir in envs/lab bootstrap; do
+            terraform -chdir="$dir" init -input=false \
+              -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" -backend-config="profile=p10-dev"
+            terraform -chdir="$dir" plan -lock=false -input=false -out=tfplan
+            terraform -chdir="$dir" show -json tfplan > "$dir/tfplan.json"
+            terraform -chdir="$dir" show -no-color tfplan > "$dir/plan.txt"
+            echo "- $dir: $(grep -E '^Plan:|^No changes' "$dir/plan.txt" | head -1)" >> "$GITHUB_STEP_SUMMARY"
+          done
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -182,7 +179,7 @@ jobs:
       - name: Checkov on the plan (resolved values)
         run: |
           pip install -r requirements-dev.txt
-          checkov -f envs/lab/tfplan.json --framework terraform_plan \
+          checkov -f envs/lab/tfplan.json -f bootstrap/tfplan.json --framework terraform_plan \
             --external-checks-dir policies/checkov \
             --check CKV_P10_3,CKV_P10_4,CKV_P10_5 \
             --compact --quiet

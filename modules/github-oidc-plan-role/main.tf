@@ -83,7 +83,7 @@ locals {
     Sid         = "OnlyTheStateFile"
     Effect      = "Deny"
     Action      = ["s3:GetObject", "s3:GetObjectVersion"]
-    NotResource = var.state_object_arn
+    NotResource = var.state_object_arns
   }
 }
 
@@ -116,8 +116,8 @@ resource "aws_iam_role_policy" "no_data_reads" {
           Resource = "*"
         },
       ],
-      var.state_object_arn == null ? [local.deny_all_object_reads] : [],
-      var.state_object_arn == null ? [] : [local.deny_reads_except_state],
+      length(var.state_object_arns) == 0 ? [local.deny_all_object_reads] : [],
+      length(var.state_object_arns) == 0 ? [] : [local.deny_reads_except_state],
     )
   })
 }

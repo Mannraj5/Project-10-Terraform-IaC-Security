@@ -58,10 +58,10 @@ variable "create_oidc_provider" {
   default     = true
 }
 
-variable "state_object_arn" {
-  description = "ARN of the state file the role may read. null = no S3 object reads at all."
-  type        = string
-  default     = null
+variable "state_object_arns" {
+  description = "ARNs of the state files the role may read (plan needs them). Empty = no S3 object reads at all."
+  type        = list(string)
+  default     = []
 }
 
 variable "owner" {

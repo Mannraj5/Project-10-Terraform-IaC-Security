@@ -36,6 +36,7 @@ permission set for IAM Identity Center.
 | 5 | [05-drift-budget-changed-in-console.png](evidence/05-drift-budget-changed-in-console.png) | Budget limit changed by hand in the console (2 → 3) |
 | 6 | [06-drift-detected.png](evidence/06-drift-detected.png) | The drift job fails and shows the change; the account ID is masked by GitHub |
 | 7 | [07-drift-fixed.png](evidence/07-drift-fixed.png) | After `terraform apply`: "No drift: AWS matches the code" |
+| 8 | [08-cost-november-bill.png](evidence/08-cost-november-bill.png) | The AWS bill for the month of the lab: USD 0.00 (account ID blurred) |
 
 ## How it fits together
 
@@ -136,7 +137,13 @@ Against AWS: [docs/lab-guide.md](docs/lab-guide.md).
 
 ## Cost
 
-Target US$0-1. Real spend: to be recorded after the lab sessions.
+Target US$0-1. **Real spend: US$0.00** for the lab session (AWS bill for November 2026,
+issued 1 Dec: [evidence/08](evidence/08-cost-november-bill.png), account ID blurred).
+December so far: US$0.01 for the whole organisation, all S3 in Sydney.
+
+The lab (18 resources) is destroyed after every session. `bootstrap/` stays: a few KB of
+state in S3 plus IAM roles and OIDC providers, which are free. Without it the plan job
+could not sign in, so every later PR would fail its required check.
 
 ## Licence
 

@@ -7,9 +7,12 @@ mock_provider "aws" {
 }
 
 variables {
-  github_repo      = "Mannraj5/Project-10-Terraform-IaC-Security"
-  owner            = "manraj"
-  state_object_arn = "arn:aws:s3:::p10-tfstate-test/lab/terraform.tfstate"
+  github_repo = "Mannraj5/Project-10-Terraform-IaC-Security"
+  owner       = "manraj"
+  state_object_arns = [
+    "arn:aws:s3:::p10-tfstate-test/lab/terraform.tfstate",
+    "arn:aws:s3:::p10-tfstate-test/bootstrap/terraform.tfstate",
+  ]
 }
 
 run "trust_pins_exact_repo_and_refs" {
@@ -52,7 +55,7 @@ run "only_state_file_readable" {
   command = apply
 
   assert {
-    condition     = jsondecode(aws_iam_role_policy.no_data_reads.policy).Statement[1].NotResource == "arn:aws:s3:::p10-tfstate-test/lab/terraform.tfstate"
+    condition     = jsondecode(aws_iam_role_policy.no_data_reads.policy).Statement[1].NotResource == ["arn:aws:s3:::p10-tfstate-test/lab/terraform.tfstate", "arn:aws:s3:::p10-tfstate-test/bootstrap/terraform.tfstate"]
     error_message = "S3 object reads must be denied everywhere except the state file."
   }
 }

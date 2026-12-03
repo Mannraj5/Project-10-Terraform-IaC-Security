@@ -90,9 +90,22 @@ account IDs make Terraform stop before it calls AWS.
 State lives in a versioned, encrypted, TLS-only, non-public S3 bucket in the Dev
 account. Terraform 1.10 added S3 native locking (`use_lockfile = true`), which writes
 a `.tflock` object next to the state, so there is no DynamoDB table to pay for or
-manage. The bucket is created by `bootstrap/`, which keeps its own small state
-locally (gitignored) because it cannot store state in a bucket that does not exist
-yet.
+manage. The bucket is created by `bootstrap/`. Its first apply has to use local state,
+because the bucket does not exist yet; after that the state is moved into the bucket it
+created (`terraform init -migrate-state`, key `bootstrap/terraform.tfstate`).
+
+That move closed a gap: while the bootstrap state was on my PC, the CI plan could only
+see `envs/lab`, so my own OIDC trust check (`CKV_P10_4`) had no roles to look at in CI.
+Now the plan job plans both configs, the check runs on the real trust policies on every
+PR, and the daily drift job would fail if someone loosened a trust policy in the console.
+The plan role can read exactly two objects: the two state files.
+
+**Bootstrap is kept, the lab is destroyed.** The lab's 18 resources are destroyed after
+every session (the November bill for the lab day was US$0.00). Bootstrap costs about a
+cent a month (a few KB in S3; IAM roles and OIDC providers are free) and is what lets
+the pipeline sign in at all. Destroying it would make every later PR fail its required
+plan check. To remove it for good, move its state back to local first
+(`terraform init -migrate-state` with the backend block removed), then destroy.
 
 ## 6. Scanner binaries are verified, not trusted
 

@@ -59,7 +59,13 @@ terraform output
 ```
 
 This creates the state bucket, the GitHub OIDC provider and a read-only plan role in
-each account. If an account already has a GitHub OIDC provider, set
+each account. The first apply uses local state (the bucket does not exist yet). Then move
+the state into the bucket, so CI can plan bootstrap too:
+
+```powershell
+Copy-Item ..\envs\lab\backend.hcl backend.hcl     # same bucket, key comes from main.tf
+terraform init -migrate-state "-backend-config=backend.hcl"   # answer yes
+``` If an account already has a GitHub OIDC provider, set
 `create_oidc_provider = false` for that module.
 
 **Check the repo's OIDC subject format first.** Newer repos use GitHub's immutable
@@ -138,8 +144,8 @@ go green, screenshot, merge.
 
 ## 7. Drift test
 
-The drift workflow is disabled while the lab is torn down (it would report the missing
-resources every morning). Turn it on first: `gh workflow enable drift.yml`.
+The drift workflow checks `bootstrap/` every day and `envs/lab` only while it is
+deployed.
 
 1. In the console, change the `p10-dev-monthly` budget limit from 2 to 3.
 2. Actions > drift > Run workflow. Expected: the job fails with "DRIFT" and shows
@@ -154,8 +160,13 @@ terraform destroy
 aws cloudtrail describe-trails --profile p10-dev --query "trailList[?Name=='p10-dev-trail']"   # expect []
 ```
 
-Then `gh workflow disable drift.yml`. At the very end of the project also destroy `bootstrap/` (state bucket, OIDC
-providers, plan roles). Next day: Billing > Bills, record the real spend in the README.
+Keep `bootstrap/`: it costs about a cent a month and the pipeline cannot sign in without
+it. The drift job skips the lab while it is not deployed, so it can stay on. Next day:
+Billing > Bills (management account), record the real spend in the README.
+
+To remove bootstrap for good: delete the `backend "s3"` block in `bootstrap/main.tf`,
+`terraform init -migrate-state` (state comes back to a local file), then
+`terraform destroy`.
 
 ## 9. Close the session
 

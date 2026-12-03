@@ -22,6 +22,6 @@ Review all entries before this code is reused anywhere that is not a free-tier l
 
 | Check | Where it runs | Why |
 |---|---|---|
-| CKV_P10_4 (GitHub OIDC trust) | Plan JSON only (`checkov -f plan.json`) | The trust policy subjects are built with a `for` expression from variables. Checkov's static parser cannot evaluate it and sees an empty list, which would be a false failure. The plan JSON has the real values. **Gap:** the OIDC roles live in `bootstrap/`, whose state is local, so the CI plan (`envs/lab`) has no roles to check. Run on the bootstrap plan locally on 2026-11-30: 2 roles passed. Fix planned: move bootstrap state into the S3 bucket so CI can plan it too. |
+| CKV_P10_4 (GitHub OIDC trust) | Plan JSON only (`checkov -f plan.json`) | The trust policy subjects are built with a `for` expression from variables. Checkov's static parser cannot evaluate it and sees an empty list, which would be a false failure. The plan JSON has the real values. The OIDC roles live in `bootstrap/`; since 3 Dec 2026 its state is in S3 and the CI plan job plans both `envs/lab` and `bootstrap`, so this check runs on the real trust policies on every PR. |
 | Built-in checks on the plan | Static job only | The plan JSON carries no `#checkov:skip` comments, so a plan scan re-reports every documented suppression (seen on the first green OIDC run: 7 of them). |
 | CKV_P10_1, CKV_P10_2 (provider checks) | Static job only | In the plan JSON, provider settings such as `allowed_account_ids = var.x` are stored as references, not values, so the check cannot see them. |

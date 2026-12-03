@@ -1,0 +1,4 @@
+# Copy to backend.hcl (gitignored), put in the bucket name from the bootstrap output,
+# then: terraform init -backend-config=backend.hcl
+bucket  = "p10-tfstate-xxxxxxxxxxxxxxxxxxxxxxxxxx"
+profile = "p10-dev"

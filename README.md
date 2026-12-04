@@ -11,6 +11,10 @@ permission set for IAM Identity Center.
 
 ![iac](https://github.com/Mannraj5/Project-10-Terraform-IaC-Security/actions/workflows/iac.yml/badge.svg)
 
+**Video walkthrough (4.5 min):** [youtu.be/fSxNOASQZS8](https://youtu.be/fSxNOASQZS8)
+
+[![Video walkthrough: Terraform IaC Security](https://img.youtube.com/vi/fSxNOASQZS8/hqdefault.jpg)](https://youtu.be/fSxNOASQZS8)
+
 ## Results
 
 | What | Result |
@@ -101,7 +105,7 @@ More in [docs/design-notes.md](docs/design-notes.md).
 A 10-slide walkthrough of the design, the demo pull request, the drift test and what I
 learned: [docs/presentation/terraform-iac-security.pptx](docs/presentation/terraform-iac-security.pptx).
 GitHub can't preview PowerPoint files: open the link, then **Download raw file**. The
-narration is in the speaker notes. A video walkthrough is coming.
+narration is in the speaker notes. The recorded version is the [video walkthrough](https://youtu.be/fSxNOASQZS8).
 
 ## Repo layout
 

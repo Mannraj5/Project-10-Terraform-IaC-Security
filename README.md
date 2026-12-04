@@ -96,6 +96,13 @@ tests that prove it passes good config and fails bad config.
 
 More in [docs/design-notes.md](docs/design-notes.md).
 
+## Presentation
+
+A 10-slide walkthrough of the design, the demo pull request, the drift test and what I
+learned: [docs/presentation/terraform-iac-security.pptx](docs/presentation/terraform-iac-security.pptx).
+GitHub can't preview PowerPoint files: open the link, then **Download raw file**. The
+narration is in the speaker notes. A video walkthrough is coming.
+
 ## Repo layout
 
 | Path | What |
@@ -107,7 +114,7 @@ More in [docs/design-notes.md](docs/design-notes.md).
 | `tests/policies/` | pytest for the custom checks (static and plan JSON) |
 | `.github/workflows/` | `iac.yml` (every PR and push), `drift.yml` (daily) |
 | `registers/suppressions.md` | Every skipped check, with a reason and a review date |
-| `docs/` | Design notes, threat model of the pipeline, lab guide |
+| `docs/` | Design notes, threat model of the pipeline, lab guide, presentation |
 
 ## Pipeline hardening
 
